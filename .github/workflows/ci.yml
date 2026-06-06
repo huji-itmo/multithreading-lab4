@@ -8,6 +8,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: g++ *.cpp -std=c++17 -shared -fPIC -ldl -g -O3 -Werror -Wall -Wextra -pthread -pedantic -o sanitizer.so
+      - run: wget -q -O tests/doctest.h https://raw.githubusercontent.com/doctest/doctest/master/doctest/doctest.h
       - run: g++ sanitizer.cpp debug.cpp tests/*.cpp -I tests -I . -std=c++17 -ldl -g -O3 -Werror -Wall -Wextra -pthread -pedantic -o tests/tests
       - run: ./tests/tests
       - run: g++ -std=c++17 -g -O2 -Wall -Wextra -pthread integration_tests/01_consistent_order.cpp -o integration_tests/01_consistent_order
