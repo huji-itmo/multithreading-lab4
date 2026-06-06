@@ -7,6 +7,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: make all
-      - run: make build_tests && make run_tests
-      - run: make -C integration_tests run
+      - run: g++ *.cpp -std=c++17 -shared -fPIC -ldl -g -O3 -Werror -Wall -Wextra -pthread -pedantic -o sanitizer.so
+      - run: g++ sanitizer.cpp debug.cpp tests/*.cpp -I tests -I . -std=c++17 -ldl -g -O3 -Werror -Wall -Wextra -pthread -pedantic -o tests/tests
+      - run: ./tests/tests
+      - run: g++ -std=c++17 -g -O2 -Wall -Wextra -pthread integration_tests/01_consistent_order.cpp -o integration_tests/01_consistent_order
+      - run: g++ -std=c++17 -g -O2 -Wall -Wextra -pthread integration_tests/02_ab_ba_deadlock.cpp -o integration_tests/02_ab_ba_deadlock
+      - run: g++ -std=c++17 -g -O2 -Wall -Wextra -pthread integration_tests/03_three_mutex_cycle.cpp -o integration_tests/03_three_mutex_cycle
+      - name: Run integration tests
+        run: |
+          set -e
+          cd integration_tests
+          out="$(LD_PRELOAD=../sanitizer.so ./01_consistent_order 2>&1)"; echo "$out"; echo "$out" | grep -q "DEADLOCK DETECTED" && exit 1 || true
+          out="$(LD_PRELOAD=../sanitizer.so ./02_ab_ba_deadlock 2>&1)"; echo "$out"; echo "$out" | grep -q "DEADLOCK DETECTED" || exit 1
+          out="$(LD_PRELOAD=../sanitizer.so ./03_three_mutex_cycle 2>&1)"; echo "$out"; echo "$out" | grep -q "DEADLOCK DETECTED" || exit 1
